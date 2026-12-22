@@ -1,3 +1,4 @@
+
 # Workflow reutilizable: Build Docker, escaneo Trivy y push a registry
 name: Reusable - Docker Build + Trivy
 
@@ -8,21 +9,36 @@ on:
         description: 'Nombre de la imagen (sin registry)'
         type: string
         required: true
+
       registry:
-        description: 'Registry donde hacer push (default: ghcr.io)'
+        description: 'Registry donde hacer push'
         type: string
         required: false
         default: 'ghcr.io'
+
       dockerfile_path:
-        description: 'Path al Dockerfile'
+        description: 'Path al directorio del Dockerfile'
         type: string
         required: false
         default: '.'
+
       context:
         description: 'Contexto de build'
         type: string
         required: false
         default: '.'
+
+      source_sha:
+        description: 'SHA del commit validado por CI'
+        type: string
+        required: false
+        default: ''
+
+      node-version:
+        description: 'Versión de Node.js'
+        type: string
+        required: false
+        default: '22'
 
 permissions:
   contents: read
@@ -34,61 +50,71 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout del código
-        uses: actions/checkout@v4.2.2
+      - name: Preparar ambiente Node.js
+        uses: ganchipi/ci-central/.github/actions/setup-node@main
+        with:
+          node-version: ${{ inputs.node-version }}
+          checkout-ref: ${{ inputs.source_sha }}
+
+      - name: Obtener SHA exacto del código fuente
+        id: source
+        shell: bash
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Extraer metadatos de la imagen Docker
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{inputs.registry}}/${{github.repository_owner}}/${{inputs.image_name}}
+          images: ${{ inputs.registry }}/${{ github.repository_owner }}/${{ inputs.image_name }}
           tags: |
-            # Tag con el SHA corto del commit
-            type=sha,prefix=,format=short
-            # Tag latest solo cuando se pushea a main
-            type=raw,value=latest,enable=${{github.ref == 'refs/heads/main'}}
+            type=raw,value=${{ steps.source.outputs.sha }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' && steps.source.outputs.sha == github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
 
       - name: Configurar Docker Buildx
         uses: docker/setup-buildx-action@v4
-
-      - name: Login en Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ${{inputs.registry}}
-          username: ${{github.actor}}
-          password: ${{secrets.GITHUB_TOKEN}}
 
       - name: Build local de la imagen (sin push)
         id: build
         uses: docker/build-push-action@v6
         with:
-          context: ${{inputs.context}}
-          file: ${{inputs.dockerfile_path}}/Dockerfile
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile_path }}/Dockerfile
           push: false
           load: true
-          tags: ${{steps.meta.outputs.tags}}
-          labels: ${{steps.meta.outputs.labels}}
-          # Caché de capas de Docker usando GitHub Actions cache
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Escaneo de vulnerabilidades con Trivy
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ${{fromJSON(steps.meta.outputs.json).tags[0]}}
+          scan-type: 'image'
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
           format: 'table'
-          # Falla el pipeline si encuentra CVEs CRITICAL o HIGH sin fix disponible
-          exit-code: '0'  # Cambiar a 1 para bloquear con vulnerabilidades
-          ignore-unfixed: true
-          severity: 'CRITICAL,HIGH'
+          scanners: 'vuln'
+          exit-code: '1'
+          ignore-unfixed: false
+          severity: 'CRITICAL'
+          vuln-type: 'os,library'
 
-      - name: Push de la imagen a Registry
-        uses: docker/build-push-action@v6
+      - name: Login en Registry
+        uses: docker/login-action@v4
         with:
-          context: ${{inputs.context}}
-          file: ${{inputs.dockerfile_path}}/Dockerfile
-          push: true
-          tags: ${{steps.meta.outputs.tags}}
-          labels: ${{steps.meta.outputs.labels}}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          registry: ${{ inputs.registry }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push de la imagen escaneada a Registry
+        shell: bash
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          while IFS= read -r tag; do
+            if [[ -n "$tag" ]]; then
+              docker image push "$tag"
+            fi
+          done <<< "$IMAGE_TAGS"

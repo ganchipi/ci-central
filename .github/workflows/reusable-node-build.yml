@@ -1,3 +1,4 @@
+
 # Workflow reutilizable: build con caché y subida de artefacto
 name: Reusable - Node Build con Caché
 
@@ -8,30 +9,21 @@ on:
         description: 'Versión de Node.js'
         type: string
         required: false
-        default: '20'
+        default: '22'
 
-# Cancelar runs previas del mismo workflow en la misma rama
-concurrency:
-  group: ${{github.workflow}}-${{github.ref}}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Build y Test (Node ${{inputs.node-version}})
+    name: Build y Test (Node ${{ inputs.node-version }})
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout del código
-        uses: actions/checkout@v4
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - name: Preparar ambiente Node.js
+        uses: ganchipi/ci-central/.github/actions/setup-node@main
         with:
-          node-version: ${{inputs.node-version}}
-          cache: 'npm'
-
-      - name: Instalar dependencias
-        run: npm ci
+          node-version: ${{ inputs.node-version }}
 
       - name: Correr tests
         run: npm test
@@ -42,6 +34,6 @@ jobs:
       - name: Subir artefacto dist/
         uses: actions/upload-artifact@v4
         with:
-          name: dist-node-${{inputs.node-version}}
+          name: dist-node-${{ inputs.node-version }}
           path: dist/
           retention-days: 7

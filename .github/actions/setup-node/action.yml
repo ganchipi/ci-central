@@ -1,21 +1,35 @@
-# Composite Action reutilizable para configurar Node.js con caché de npm
+
+# Composite Action reutilizable para preparar el entorno Node.js
 name: 'Setup Node.js con caché'
-description: 'Configura Node.js con la versión indicada e instala dependencias con caché'
+description: 'Descarga el código, configura Node.js e instala dependencias con caché'
 
 inputs:
   node-version:
     description: 'Versión de Node.js a usar'
     required: false
-    default: '20'
+    default: '22'
+
+  checkout-ref:
+    description: 'Rama, tag o SHA del commit a descargar'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
+
   steps:
-    - name: Configurar Node.js ${{inputs.node-version}}
+    - name: Checkout del código
+      uses: actions/checkout@v4.2.2
+      with:
+        ref: ${{ inputs.checkout-ref }}
+        persist-credentials: false
+
+    - name: Configurar Node.js ${{ inputs.node-version }}
       uses: actions/setup-node@v4
       with:
-        node-version: ${{inputs.node-version}}
+        node-version: ${{ inputs.node-version }}
         cache: 'npm'
+        cache-dependency-path: package-lock.json
 
     - name: Instalar dependencias
       run: npm ci
