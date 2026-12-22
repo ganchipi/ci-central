@@ -24,10 +24,14 @@ jobs:
       - name: Checkout del código
         uses: actions/checkout@v4
 
-      - name: Configurar Node.js con caché
-        uses: ./.github/actions/setup-node
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: ${{inputs.node-version}}
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
 
       - name: Correr tests
         run: npm test
