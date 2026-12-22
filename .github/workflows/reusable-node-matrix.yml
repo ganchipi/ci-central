@@ -1,0 +1,32 @@
+# Workflow reutilizable: matrix de versiones de Node.js
+name: Reusable - Node Matrix
+
+on:
+  workflow_call:
+
+jobs:
+  matrix-test:
+    name: Test en Node ${{matrix.node-version}}
+    runs-on: ubuntu-latest
+
+    strategy:
+      # No cancelar todas las versiones si una falla
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22]
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js ${{matrix.node-version}}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{matrix.node-version}}
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Correr tests
+        run: npm test

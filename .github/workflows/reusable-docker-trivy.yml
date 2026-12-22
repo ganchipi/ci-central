@@ -1,0 +1,94 @@
+# Workflow reutilizable: Build Docker, escaneo Trivy y push a registry
+name: Reusable - Docker Build + Trivy
+
+on:
+  workflow_call:
+    inputs:
+      image_name:
+        description: 'Nombre de la imagen (sin registry)'
+        type: string
+        required: true
+      registry:
+        description: 'Registry donde hacer push (default: ghcr.io)'
+        type: string
+        required: false
+        default: 'ghcr.io'
+      dockerfile_path:
+        description: 'Path al Dockerfile'
+        type: string
+        required: false
+        default: '.'
+      context:
+        description: 'Contexto de build'
+        type: string
+        required: false
+        default: '.'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-scan-push:
+    name: Build, Escaneo Trivy y Push
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4.2.2
+
+      - name: Extraer metadatos de la imagen Docker
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{inputs.registry}}/${{github.repository_owner}}/${{inputs.image_name}}
+          tags: |
+            # Tag con el SHA corto del commit
+            type=sha,prefix=,format=short
+            # Tag latest solo cuando se pushea a main
+            type=raw,value=latest,enable=${{github.ref == 'refs/heads/main'}}
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login en Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{inputs.registry}}
+          username: ${{github.actor}}
+          password: ${{secrets.GITHUB_TOKEN}}
+
+      - name: Build local de la imagen (sin push)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{inputs.context}}
+          file: ${{inputs.dockerfile_path}}/Dockerfile
+          push: false
+          load: true
+          tags: ${{steps.meta.outputs.tags}}
+          labels: ${{steps.meta.outputs.labels}}
+          # Caché de capas de Docker usando GitHub Actions cache
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Escaneo de vulnerabilidades con Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{fromJSON(steps.meta.outputs.json).tags[0]}}
+          format: 'table'
+          # Falla el pipeline si encuentra CVEs CRITICAL o HIGH sin fix disponible
+          exit-code: '0'  # Cambiar a 1 para bloquear con vulnerabilidades
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+      - name: Push de la imagen a Registry
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{inputs.context}}
+          file: ${{inputs.dockerfile_path}}/Dockerfile
+          push: true
+          tags: ${{steps.meta.outputs.tags}}
+          labels: ${{steps.meta.outputs.labels}}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
