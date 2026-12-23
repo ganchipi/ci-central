@@ -1,172 +1,131 @@
-# ci-central - Plantillas Corporativas CI/CD
+# CI Central — GitHub Actions
 
-Repositorio centralizado con workflows reutilizables y composite actions para estandarizar los pipelines CI/CD de la organizaci贸n.
+Repositorio centralizado de componentes reutilizables para pipelines de
+Integración Continua y Entrega Continua (CI/CD).
 
-## 馃幆 Objetivo
+Desarrollado como parte del Trabajo Práctico Integrador del curso de CI/CD.
 
-Proveer plantillas corporativas que permitan a los equipos de desarrollo:
-- Implementar pipelines CI/CD consistentes sin duplicar configuraci贸n
-- Mantener est谩ndares de calidad y seguridad centralizados
-- Acelerar el setup de nuevos proyectos
+**Autora:** Gabriela Laura Anchipi
 
----
+## Objetivo
 
-## 馃摝 Workflows Disponibles
+Centralizar la lógica de CI/CD para evitar duplicación de código,
+estandarizar los procesos de construcción, optimizar las ejecuciones
+y garantizar controles de seguridad antes de publicar imágenes Docker.
 
-### 1. `reusable-node-build.yml`
+## Estructura del repositorio
 
-Build y test de aplicaciones Node.js con cach茅 de dependencias y subida de artefactos.
-
-**Uso:**
-```yaml
-jobs:
-  build:
-    name: Build y Test
-    uses: ganchipi/ci-central/.github/workflows/reusable-node-build.yml@main
-    with:
-      node-version: '20'  # Opcional, default: 20
-    secrets: inherit
+```text
+ci-central/
+├── .github/
+│   ├── actions/
+│   │   └── setup-node/
+│   │       └── action.yml
+│   └── workflows/
+│       ├── reusable-node-build.yml
+│       ├── reusable-node-matrix.yml
+│       └── reusable-docker-trivy.yml
+└── README.md
 ```
 
-**Qu茅 hace:**
-- Checkout del c贸digo
-- Configuraci贸n de Node.js con cach茅 de npm
-- Ejecuci贸n de tests (`npm test`)
-- Build de la aplicaci贸n (`npm run build`)
-- Subida del directorio `dist/` como artefacto
+## Composite Action: setup-node
 
----
+Centraliza la preparación del entorno Node.js:
 
-### 2. `reusable-node-matrix.yml`
+- Checkout del código fuente.
+- Configuración de Node.js.
+- Node.js 24 como versión predeterminada.
+- Caché de dependencias npm.
+- Instalación reproducible mediante npm ci.
+- Posibilidad de especificar el commit a descargar.
+- Desactivación de la persistencia de credenciales del checkout.
 
-Test de compatibilidad en m煤ltiples versiones de Node.js (18, 20, 22).
+## Workflows reutilizables
 
-**Uso:**
-```yaml
-jobs:
-  compatibility:
-    name: Compatibilidad de versiones
-    uses: ganchipi/ci-central/.github/workflows/reusable-node-matrix.yml@main
-    secrets: inherit
-```
+### reusable-node-build.yml
 
-**Qu茅 hace:**
-- Ejecuta tests en Node.js 18, 20 y 22 en paralelo
-- Usa `fail-fast: false` para ver resultados de todas las versiones
-- Instala dependencias con `npm ci` y ejecuta `npm test`
+Pipeline de integración continua que utiliza la Composite Action
+setup-node para:
 
----
+- Preparar el entorno Node.js.
+- Ejecutar los tests automatizados.
+- Compilar la aplicación.
+- Publicar los artefactos de compilación.
 
-### 3. `reusable-docker-trivy.yml`
+### reusable-node-matrix.yml
 
-Build de imagen Docker, escaneo de seguridad con Trivy y push a registry.
+Valida la compatibilidad de la aplicación con distintas versiones
+de Node.js mediante una estrategia matrix.
 
-**Uso:**
-```yaml
-jobs:
-  deploy:
-    name: Build y Deploy
-    uses: ganchipi/ci-central/.github/workflows/reusable-docker-trivy.yml@main
-    with:
-      image_name: mi-app           # Requerido: nombre de la imagen
-      registry: ghcr.io            # Opcional, default: ghcr.io
-      dockerfile_path: .           # Opcional, default: .
-      context: .                   # Opcional, default: .
-    secrets: inherit
-```
+Versiones utilizadas:
 
-**Qu茅 hace:**
-- Build de imagen Docker con Buildx
-- Escaneo de vulnerabilidades con Trivy (CRITICAL y HIGH)
-- Push a registry con tags `latest` y `sha-xxxxxxx`
-- Login autom谩tico usando `GITHUB_TOKEN`
+- Node.js 22.
+- Node.js 24.
 
-**Configuraci贸n de permisos necesaria en el caller:**
-```yaml
-permissions:
-  contents: read
-  packages: write
-```
+La configuración fail-fast: false permite ejecutar todas las
+versiones independientemente del resultado de cada una.
 
----
+### reusable-docker-trivy.yml
 
-## 馃敡 Composite Actions
+Workflow reutilizable de construcción, seguridad y publicación
+de imágenes Docker.
 
-### `setup-node`
+Etapas:
 
-Configura Node.js con la versi贸n especificada e instala dependencias con cach茅 de npm.
+1. Preparación del entorno mediante la Composite Action.
+2. Identificación del commit a construir.
+3. Generación de metadatos y tags Docker.
+4. Configuración de Docker Buildx.
+5. Construcción local de la imagen sin realizar push.
+6. Escaneo de vulnerabilidades mediante Trivy.
+7. Autenticación en GitHub Container Registry.
+8. Publicación de la imagen previamente escaneada.
 
-**Ubicaci贸n:** `.github/actions/setup-node/action.yml`
+## Security Gate
 
-**Uso:**
-```yaml
-steps:
-  - uses: actions/checkout@v4
-  
-  - name: Configurar Node.js con cach茅
-    uses: ganchipi/ci-central/.github/actions/setup-node@main
-    with:
-      node-version: '20'  # Opcional, default: 20
-  
-  - name: Correr tests
-    run: npm test
-```
+Trivy funciona como control obligatorio antes de publicar la imagen.
 
-**Qu茅 hace:**
-- Configura Node.js usando `actions/setup-node@v4`
-- Habilita cach茅 de npm autom谩ticamente
-- Ejecuta `npm ci` para instalar dependencias
+Configuración:
 
----
+- Severidad: CRITICAL.
+- Exit code: 1.
+- Vulnerabilidades del sistema operativo y de las librerías.
+- Evaluación de vulnerabilidades con y sin corrección disponible.
 
-## 馃殌 Instrucciones de Consumo
+Si se detecta una vulnerabilidad crítica, el pipeline falla
+y la imagen no se publica.
 
-Para usar estas plantillas en tu proyecto:
+## Optimización
 
-1. **Referencia desde otro repositorio** usando la sintaxis:
-   ```
-   ganchipi/ci-central/.github/workflows/WORKFLOW_NAME@main
-   ```
+- Caché de dependencias npm.
+- Caché de capas Docker mediante GitHub Actions.
+- Reutilización de workflows.
+- Reutilización de Composite Actions.
+- Instalación reproducible mediante package-lock.json.
 
-2. **Siempre incluir `secrets: inherit`** para que `GITHUB_TOKEN` est茅 disponible
+## Seguridad y trazabilidad
 
-3. **Para el workflow Docker + Trivy**, configurar permisos en el caller:
-   ```yaml
-   permissions:
-     contents: read
-     packages: write
-   ```
+- Permisos explícitos de GitHub Actions.
+- Autenticación en GHCR mediante GITHUB_TOKEN.
+- Escaneo obligatorio antes de publicar imágenes.
+- Tag de imagen basado en el SHA completo del commit.
+- Tag latest para la versión correspondiente a main.
+- Metadatos OCI que identifican la revisión del código fuente.
+- Publicación de la misma imagen que superó el escaneo.
 
----
+## Repositorio consumidor
 
-## 馃搵 Ejemplo Completo
+[api-demo](https://github.com/ganchipi/api-demo)
 
-Ver el repositorio [`ganchipi/api-demo`](https://github.com/ganchipi/api-demo) para un ejemplo completo de consumo de estas plantillas.
+Este repositorio consume los workflows reutilizables definidos
+en CI Central, evitando duplicar la lógica de los pipelines.
 
----
+## Evidencias
 
-## 馃敀 Seguridad
+- [CI exitoso](https://github.com/ganchipi/api-demo/actions/runs/51203925350)
+- [Security Gate bloqueado](https://github.com/ganchipi/api-demo/actions/runs/51201227162)
+- [CD exitoso](https://github.com/ganchipi/api-demo/actions/runs/51204037786)
 
-- **Trivy scan:** Configurado para detectar CVEs CRITICAL y HIGH con fix disponible
-- **Registry login:** Usa `GITHUB_TOKEN` autom谩ticamente (no requiere configuraci贸n de secrets adicionales)
-- **Cach茅:** Layers de Docker y dependencias de npm usan GitHub Actions cache
-
----
-
-## 馃摑 Versionado
-
-- **`@main`**: 脷ltima versi贸n estable (recomendado para desarrollo)
-- **`@vX.Y.Z`**: Tags espec铆ficos para producci贸n (pr贸ximamente)
-
----
-
-## 馃 Contribuir
-
-Para agregar o modificar plantillas:
-1. Fork del repositorio
-2. Crear rama con nombre descriptivo (`feature/nueva-plantilla`)
-3. Testear la plantilla en un proyecto de prueba
-4. Abrir Pull Request con documentaci贸n actualizada
 
 ---
 
