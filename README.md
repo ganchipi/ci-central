@@ -169,4 +169,4 @@ El proyecto consume las plantillas mediante `@main` para facilitar su evolución
 
 ---
 
-**Gabriela Laura Anchipi · TP Integrador CI/CD · UTN.BA · Diciembre 2026**
+**Gabriela · TP Integrador CI/CD · UTN.BA · Diciembre 2026**
