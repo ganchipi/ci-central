@@ -7,7 +7,7 @@ inputs:
   node-version:
     description: 'Versión de Node.js a usar'
     required: false
-    default: '22'
+    default: '24'
 
   checkout-ref:
     description: 'Rama, tag o SHA del commit a descargar'
@@ -19,13 +19,13 @@ runs:
 
   steps:
     - name: Checkout del código
-      uses: actions/checkout@v4.2.2
+      uses: actions/checkout@v7
       with:
         ref: ${{ inputs.checkout-ref }}
         persist-credentials: false
 
     - name: Configurar Node.js ${{ inputs.node-version }}
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ inputs.node-version }}
         cache: 'npm'

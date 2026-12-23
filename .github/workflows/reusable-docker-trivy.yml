@@ -38,7 +38,7 @@ on:
         description: 'Versión de Node.js'
         type: string
         required: false
-        default: '22'
+        default: '24'
 
 permissions:
   contents: read
@@ -78,7 +78,7 @@ jobs:
 
       - name: Build local de la imagen (sin push)
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile_path }}/Dockerfile
