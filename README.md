@@ -1,133 +1,172 @@
-# CI Central °™ GitHub Actions
+# CI Central ‚Äî Plantillas reutilizables de CI/CD
 
-Repositorio centralizado de componentes reutilizables para pipelines de
-Integraci®Æn Continua y Entrega Continua (CI/CD).
+> **Trabajo Pr√°ctico Integrador ¬∑ Curso CI/CD ¬∑ UTN.BA**
 
-Desarrollado como parte del Trabajo Pr®¢ctico Integrador del curso de CI/CD.
+Repositorio centralizado de workflows reutilizables y Composite Actions para estandarizar los pipelines de integraci√≥n y entrega continua, reducir la duplicaci√≥n de c√≥digo y aplicar controles de seguridad antes de publicar im√°genes Docker.
 
-**Autora:** Gabriela Laura Anchipi
+**Autora:** [Gabriela Laura Anchipi (@ganchipi)](https://github.com/ganchipi)
 
-## Objetivo
+## üéØ Objetivo
 
-Centralizar la l®Ægica de CI/CD para evitar duplicaci®Æn de c®Ædigo,
-estandarizar los procesos de construcci®Æn, optimizar las ejecuciones
-y garantizar controles de seguridad antes de publicar im®¢genes Docker.
-
-## Estructura del repositorio
-
-```text
-ci-central/
-©¿©§©§ .github/
-©¶   ©¿©§©§ actions/
-©¶   ©¶   ©∏©§©§ setup-node/
-©¶   ©¶       ©∏©§©§ action.yml
-©¶   ©∏©§©§ workflows/
-©¶       ©¿©§©§ reusable-node-build.yml
-©¶       ©¿©§©§ reusable-node-matrix.yml
-©¶       ©∏©§©§ reusable-docker-trivy.yml
-©∏©§©§ README.md
-```
-
-## Composite Action: setup-node
-
-Centraliza la preparaci®Æn del entorno Node.js:
-
-- Checkout del c®Ædigo fuente.
-- Configuraci®Æn de Node.js.
-- Node.js 24 como versi®Æn predeterminada.
-- Cach®¶ de dependencias npm.
-- Instalaci®Æn reproducible mediante npm ci.
-- Posibilidad de especificar el commit a descargar.
-- Desactivaci®Æn de la persistencia de credenciales del checkout.
-
-## Workflows reutilizables
-
-### reusable-node-build.yml
-
-Pipeline de integraci®Æn continua que utiliza la Composite Action
-setup-node para:
-
-- Preparar el entorno Node.js.
-- Ejecutar los tests automatizados.
-- Compilar la aplicaci®Æn.
-- Publicar los artefactos de compilaci®Æn.
-
-### reusable-node-matrix.yml
-
-Valida la compatibilidad de la aplicaci®Æn con distintas versiones
-de Node.js mediante una estrategia matrix.
-
-Versiones utilizadas:
-
-- Node.js 22.
-- Node.js 24.
-
-La configuraci®Æn fail-fast: false permite ejecutar todas las
-versiones independientemente del resultado de cada una.
-
-### reusable-docker-trivy.yml
-
-Workflow reutilizable de construcci®Æn, seguridad y publicaci®Æn
-de im®¢genes Docker.
-
-Etapas:
-
-1. Preparaci®Æn del entorno mediante la Composite Action.
-2. Identificaci®Æn del commit a construir.
-3. Generaci®Æn de metadatos y tags Docker.
-4. Configuraci®Æn de Docker Buildx.
-5. Construcci®Æn local de la imagen sin realizar push.
-6. Escaneo de vulnerabilidades mediante Trivy.
-7. Autenticaci®Æn en GitHub Container Registry.
-8. Publicaci®Æn de la imagen previamente escaneada.
-
-## Security Gate
-
-Trivy funciona como control obligatorio antes de publicar la imagen.
-
-Configuraci®Æn:
-
-- Severidad: CRITICAL.
-- Exit code: 1.
-- Vulnerabilidades del sistema operativo y de las librer®™as.
-- Evaluaci®Æn de vulnerabilidades con y sin correcci®Æn disponible.
-
-Si se detecta una vulnerabilidad cr®™tica, el pipeline falla
-y la imagen no se publica.
-
-## Optimizaci®Æn
-
-- Cach®¶ de dependencias npm.
-- Cach®¶ de capas Docker mediante GitHub Actions.
-- Reutilizaci®Æn de workflows.
-- Reutilizaci®Æn de Composite Actions.
-- Instalaci®Æn reproducible mediante package-lock.json.
-
-## Seguridad y trazabilidad
-
-- Permisos expl®™citos de GitHub Actions.
-- Autenticaci®Æn en GHCR mediante GITHUB_TOKEN.
-- Escaneo obligatorio antes de publicar im®¢genes.
-- Tag de imagen basado en el SHA completo del commit.
-- Tag latest para la versi®Æn correspondiente a main.
-- Metadatos OCI que identifican la revisi®Æn del c®Ædigo fuente.
-- Publicaci®Æn de la misma imagen que super®Æ el escaneo.
-
-## Repositorio consumidor
-
-[api-demo](https://github.com/ganchipi/api-demo)
-
-Este repositorio consume los workflows reutilizables definidos
-en CI Central, evitando duplicar la l®Ægica de los pipelines.
-
-## Evidencias
-
-- [CI exitoso](https://github.com/ganchipi/api-demo/actions/runs/51203925350)
-- [Security Gate bloqueado](https://github.com/ganchipi/api-demo/actions/runs/51201227162)
-- [CD exitoso](https://github.com/ganchipi/api-demo/actions/runs/51204037786)
-
+- Aplicar el principio **DRY** y separar la l√≥gica de CI/CD del c√≥digo de las aplicaciones.
+- Reducir los tiempos de ejecuci√≥n mediante cach√© de dependencias y capas Docker.
+- Centralizar los est√°ndares de calidad, seguridad y trazabilidad.
+- Facilitar la incorporaci√≥n de nuevos repositorios consumidores.
 
 ---
 
-**Mantenido por:** @ganchipi  
-**√öltima actualizaci√≥n:** Diciembre 2026
+## üìÇ Estructura del repositorio
+
+```text
+ci-central/
+‚îú‚îÄ‚îÄ .github/
+‚îÇ   ‚îú‚îÄ‚îÄ actions/
+‚îÇ   ‚îÇ   ‚îî‚îÄ‚îÄ setup-node/
+‚îÇ   ‚îÇ       ‚îî‚îÄ‚îÄ action.yml
+‚îÇ   ‚îî‚îÄ‚îÄ workflows/
+‚îÇ       ‚îú‚îÄ‚îÄ reusable-node-build.yml
+‚îÇ       ‚îú‚îÄ‚îÄ reusable-node-matrix.yml
+‚îÇ       ‚îî‚îÄ‚îÄ reusable-docker-trivy.yml
+‚îî‚îÄ‚îÄ README.md
+```
+
+## üîß Composite Action
+
+### `setup-node`
+
+Centraliza el checkout del c√≥digo, la configuraci√≥n de Node.js, la cach√© de npm y la instalaci√≥n reproducible mediante `npm ci`. Utiliza Node.js 24 de forma predeterminada y permite seleccionar el commit mediante `checkout-ref`.
+
+**Ejemplo de consumo:**
+
+```yaml
+steps:
+  - name: Preparar ambiente Node.js
+    uses: ganchipi/ci-central/.github/actions/setup-node@main
+    with:
+      node-version: '24'
+
+  - name: Ejecutar tests
+    run: npm test
+```
+
+No requiere un checkout adicional: la Composite Action ya lo realiza y desactiva la persistencia de credenciales.
+
+---
+
+## üì¶ Workflows disponibles
+
+| Workflow | Responsabilidad |
+| --- | --- |
+| [reusable-node-build.yml](.github/workflows/reusable-node-build.yml) | Build, tests y artefactos |
+| [reusable-node-matrix.yml](.github/workflows/reusable-node-matrix.yml) | Compatibilidad con Node.js 22 y 24 |
+| [reusable-docker-trivy.yml](.github/workflows/reusable-docker-trivy.yml) | Build Docker, Security Gate y publicaci√≥n |
+
+### 1. Build y Test ‚Äî `reusable-node-build.yml`
+
+Prepara el entorno mediante la Composite Action, ejecuta los tests, compila la aplicaci√≥n y publica el directorio `dist/` como artefacto.
+
+```yaml
+jobs:
+  build:
+    name: Build y Test
+    uses: ganchipi/ci-central/.github/workflows/reusable-node-build.yml@main
+    with:
+      node-version: '24'
+```
+
+### 2. Matrix de versiones ‚Äî `reusable-node-matrix.yml`
+
+Ejecuta los tests en Node.js **22 y 24** de manera paralela. La configuraci√≥n `fail-fast: false` permite visualizar el resultado de las dos versiones aunque alguna falle.
+
+```yaml
+jobs:
+  compatibility:
+    name: Compatibilidad de versiones
+    uses: ganchipi/ci-central/.github/workflows/reusable-node-matrix.yml@main
+```
+
+### 3. Docker + Trivy ‚Äî `reusable-docker-trivy.yml`
+
+Construye la imagen localmente con Docker Buildx, la escanea y, √∫nicamente si supera los controles, la publica en GitHub Container Registry.
+
+```yaml
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    name: Build, Scan y Deploy
+    uses: ganchipi/ci-central/.github/workflows/reusable-docker-trivy.yml@main
+    with:
+      image_name: mi-app
+      registry: ghcr.io
+      source_sha: ${{ github.sha }}
+      node-version: '24'
+```
+
+**Par√°metros:**
+
+| Input | Tipo | Valor predeterminado |
+| --- | --- | --- |
+| `image_name` | string | Obligatorio |
+| `registry` | string | `ghcr.io` |
+| `dockerfile_path` | string | `.` |
+| `context` | string | `.` |
+| `source_sha` | string | Vac√≠o |
+| `node-version` | string | `24` |
+| `gatekeeper_demo` | boolean | `false` |
+
+`gatekeeper_demo` habilita una protecci√≥n para pruebas controladas: si Trivy no detecta vulnerabilidades cr√≠ticas en una imagen antigua, se bloquea la publicaci√≥n de todos modos, dejando expl√≠cito que el bloqueo fue preventivo y no una detecci√≥n de Trivy.
+
+---
+
+## üîí Seguridad y trazabilidad
+
+El Security Gate escanea vulnerabilidades del sistema operativo y de las librer√≠as mediante Trivy.
+
+| Configuraci√≥n de Trivy | Valor |
+| --- | --- |
+| Severidad | `CRITICAL` |
+| C√≥digo de salida ante detecci√≥n | `1` |
+| Ignorar vulnerabilidades sin correcci√≥n | `false` |
+| Tipos de vulnerabilidades | `os,library` |
+
+- El build se realiza con `push: false` y `load: true`.
+- La autenticaci√≥n en GHCR se realiza **despu√©s** del escaneo mediante `GITHUB_TOKEN`.
+- Se publica la misma imagen que fue escaneada, sin reconstruirla.
+- El tag principal utiliza el SHA completo del commit.
+- El tag `latest` corresponde a una publicaci√≥n de la revisi√≥n vigente de `main` seg√∫n el contexto de ejecuci√≥n.
+- Los metadatos OCI incluyen la revisi√≥n del c√≥digo fuente.
+
+## ‚ö° Optimizaci√≥n
+
+- Cach√© de dependencias npm con la Composite Action.
+- Cach√© de capas Docker mediante el backend de GitHub Actions.
+- Instalaci√≥n reproducible mediante `package-lock.json`.
+- Workflows y acciones reutilizables.
+- Artefactos de build para conservar los resultados de compilaci√≥n.
+
+---
+
+## üöÄ Repositorio consumidor
+
+[**api-demo**](https://github.com/ganchipi/api-demo) demuestra el consumo de estas plantillas en una aplicaci√≥n Express, con pipelines CI y CD separados.
+
+## üìã Evidencias
+
+| Ejecuci√≥n | Resultado | Enlace |
+| --- | --- | --- |
+| CD #9 | ‚ùå Security Gate bloqueado | [GitHub Actions](https://github.com/ganchipi/api-demo/actions/runs/51201227162) |
+| CI #4 | ‚úÖ Exitoso | [GitHub Actions](https://github.com/ganchipi/api-demo/actions/runs/51203925350) |
+| CD #10 | ‚úÖ Exitoso | [GitHub Actions](https://github.com/ganchipi/api-demo/actions/runs/51204037786) |
+
+Consultar tambi√©n el [historial de ejecuciones](https://github.com/ganchipi/api-demo/actions) para las pruebas posteriores.
+
+## üìù Versionado
+
+El proyecto consume las plantillas mediante `@main` para facilitar su evoluci√≥n durante el curso. En un contexto productivo ser√≠a recomendable fijar referencias inmutables o versiones publicadas y validadas.
+
+---
+
+**Gabriela Laura Anchipi ¬∑ TP Integrador CI/CD ¬∑ UTN.BA ¬∑ Diciembre 2026**

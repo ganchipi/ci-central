@@ -1,4 +1,3 @@
-
 # Workflow reutilizable: Build Docker, escaneo Trivy y push a registry
 name: Reusable - Docker Build + Trivy
 
@@ -9,36 +8,36 @@ on:
         description: 'Nombre de la imagen (sin registry)'
         type: string
         required: true
-
       registry:
         description: 'Registry donde hacer push'
         type: string
         required: false
         default: 'ghcr.io'
-
       dockerfile_path:
         description: 'Path al directorio del Dockerfile'
         type: string
         required: false
         default: '.'
-
       context:
         description: 'Contexto de build'
         type: string
         required: false
         default: '.'
-
       source_sha:
         description: 'SHA del commit validado por CI'
         type: string
         required: false
         default: ''
-
       node-version:
         description: 'Versión de Node.js'
         type: string
         required: false
         default: '24'
+      gatekeeper_demo:
+        description: 'Prueba controlada: impedir publicación aun si Trivy no detecta vulnerabilidades críticas'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -100,6 +99,15 @@ jobs:
           ignore-unfixed: false
           severity: 'CRITICAL'
           vuln-type: 'os,library'
+
+      # Solo se alcanza si Trivy terminó exitosamente.
+      # No permite publicar la imagen antigua en una prueba controlada.
+      - name: Protección adicional de la demostración
+        if: ${{ inputs.gatekeeper_demo }}
+        shell: bash
+        run: |
+          echo "::error::Trivy no bloqueó la imagen de prueba. Publicación impedida por protección adicional. Revisar el resultado del escaneo."
+          exit 1
 
       - name: Login en Registry
         uses: docker/login-action@v4
