@@ -4,7 +4,7 @@
 
 Repositorio centralizado de workflows reutilizables y Composite Actions para estandarizar los pipelines de integración y entrega continua, reducir la duplicación de código y aplicar controles de seguridad antes de publicar imágenes Docker.
 
-**Autora:** [Gabriela Laura Anchipi (@ganchipi)](https://github.com/ganchipi)
+**Autora:** [Gabriela (@ganchipi)](https://github.com/ganchipi)
 
 ## 🎯 Objetivo
 
